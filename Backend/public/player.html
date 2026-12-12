@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0b1a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/style.css" />
+  <title>Player — Dino Parkour</title>
+</head>
+<body>
+  <main class="wrap" style="padding-top:40px" id="main"><p class="note">Loading...</p></main>
+  <footer><div class="wrap">Dino Parkour &middot; made with Unity, Node.js, Express &amp; Prisma &middot; the T-Rex bites, keep running.</div></footer>
+  <script src="/assets/app.js"></script>
+  <script>
+    const name = new URLSearchParams(location.search).get("u") || "";
+    const me = DP.session.user && DP.session.user.username === name;
+    DP.nav(me ? "me" : "board");
+    const main = document.getElementById("main");
+    DP.api("/players/" + encodeURIComponent(name)).then((p) => {
+      document.title = p.username + " — Dino Parkour";
+      const d = p.deaths || {};
+      const deaths = Object.values(d).reduce((a, b) => a + b, 0);
+      main.innerHTML = `
+        <div class="profile-head"><canvas class="avatar" id="av"></canvas>
+          <div><h1 style="font-size:clamp(18px,4vw,30px);margin:0 0 8px">${DP.esc(p.username)}${me ? '<span class="pill">YOU</span>' : ""}</h1>
+          <span class="note">Joined ${new Date(p.joined).toLocaleDateString()}</span></div></div>
+        <div class="stats">
+          <div class="stat"><b>${p.unlocked}</b><span>level reached</span></div>
+          <div class="stat"><b>${p.bests.length}</b><span>levels cleared</span></div>
+          <div class="stat"><b>${DP.num(p.totalDrops)}</b><span>blood drops</span></div>
+          <div class="stat red"><b>${d.dino || 0}</b><span>bitten to death (of ${deaths} deaths)</span></div>
+        </div>
+        <h2>Best times</h2>
+        <div class="table-wrap"><table><thead><tr><th>Level</th><th>Time</th><th>Drops</th><th></th></tr></thead><tbody>
+          ${p.bests.length ? p.bests.map((b) => `<tr><td class="pixel" style="font-size:11px">${b.level}</td><td class="pixel" style="font-size:12px">${DP.fmtTime(b.timeMs)}</td><td>${b.drops}</td><td><a href="/leaderboard?level=${b.level}" style="color:var(--gold);font-weight:600">ranking</a></td></tr>`).join("") : '<tr><td colspan="4" class="empty">No levels cleared yet.</td></tr>'}
+        </tbody></table></div>`;
+      const av = document.getElementById("av"), ctx = av.getContext("2d");
+      av.width = 28; av.height = 28; ctx.fillStyle = "#1d1840"; ctx.fillRect(0, 0, 28, 28);
+      DP.drawMap(ctx, DP.playerFrame(2), DP.PLAYER.pal, 2, 6, 1.4);
+    }).catch((e) => { main.innerHTML = `<h1 style="font-size:22px">Player not found</h1><p class="note">${DP.esc(e.message)}</p><a class="btn ghost" href="/leaderboard">Leaderboard</a>`; });
+  </script>
+</body>
+</html>

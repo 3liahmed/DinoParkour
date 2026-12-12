@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0b1a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/style.css" />
+  <title>Dino Parkour — run from the red T-Rex</title>
+  <meta name="description" content="A 2D parkour runner: 100 levels, wall-jumps, dashes and a red T-Rex that bites. Play on PC or phone and climb the leaderboard." />
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <h1>DINO<br />PARKOUR</h1>
+          <p class="tag">A red T-Rex is right behind you. Wall-jump, double-jump and dash through 100 levels — stop moving and it <strong>bites</strong>.</p>
+          <div class="cta">
+            <a class="btn" href="#download">Download</a>
+            <a class="btn ghost" href="/account" id="cta-account">Create account</a>
+          </div>
+          <p class="note" style="margin-top:22px">Works on PC (keyboard / gamepad) and phones (touch buttons, portrait or landscape).</p>
+        </div>
+        <canvas id="stage" class="stage" aria-label="Animated scene: a runner jumping spikes while a red dinosaur chases him"></canvas>
+      </div>
+    </section>
+
+    <div class="stats" id="stats">
+      <div class="stat"><b id="s-players">-</b><span>players</span></div>
+      <div class="stat"><b id="s-runs">-</b><span>levels cleared</span></div>
+      <div class="stat red"><b id="s-dino">-</b><span>eaten by the dino</span></div>
+      <div class="stat"><b id="s-deaths">-</b><span>total deaths</span></div>
+    </div>
+
+    <section>
+      <h2>How it plays</h2>
+      <div class="features">
+        <div class="card"><div class="ico">100</div><h3>Levels, 10 worlds</h3><p>Jungle, desert, snow, volcano and midnight ruins. Every level is built the same way each time, so you can practise and beat your best time.</p></div>
+        <div class="card"><div class="ico">&gt;&gt;</div><h3>Real parkour</h3><p>Double jump, wall slide, wall jump, dash, coyote time. Spikes, saws, jump pads, moving lifts and floors that crumble under you.</p></div>
+        <div class="card"><div class="ico">T-REX</div><h3>It bites</h3><p>The red T-Rex runs your exact path. Keep moving and you escape — hesitate and it catches you for a chunk of HP.</p></div>
+        <div class="card"><div class="ico">HP</div><h3>Blood &amp; health</h3><p>Your health is shown as blood drops. Collect drops to heal, checkpoints patch you up, every hit leaves a mark on the floor.</p></div>
+        <div class="card"><div class="ico">[ ]</div><h3>Phone ready</h3><p>On-screen touch buttons with multi-touch, and the game turns with your phone — play it upright or sideways.</p></div>
+        <div class="card"><div class="ico">#1</div><h3>Online ranks</h3><p>Log in inside the game and your times go to the leaderboard. Fastest run per level, and the furthest players overall.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>The worlds</h2>
+      <div class="worlds">
+        <div class="world" style="background:linear-gradient(#5ca8fa,#2e7d3a)"><small>LV 1-10</small><strong>Green Jungle</strong></div>
+        <div class="world" style="background:linear-gradient(#fa9e59,#c88a3c)"><small>LV 11-20</small><strong>Scorching Desert</strong></div>
+        <div class="world" style="background:linear-gradient(#85b3eb,#7f8fb0);color:#10142a"><small>LV 21-30</small><strong>Frozen Peaks</strong></div>
+        <div class="world" style="background:linear-gradient(#330f14,#ff6614)"><small>LV 31-40</small><strong>Volcano Rush</strong></div>
+        <div class="world" style="background:linear-gradient(#080d29,#4c3b8a)"><small>LV 41-50</small><strong>Midnight Ruins</strong></div>
+      </div>
+      <p class="note" style="margin-top:12px">Levels 51-100 revisit every world, harder.</p>
+    </section>
+
+    <section>
+      <h2>Top runners</h2>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Reached</th><th>Cleared</th><th>Drops</th></tr></thead><tbody id="top"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div>
+      <p style="margin-top:16px"><a href="/leaderboard">Full leaderboard &rarr;</a></p>
+    </section>
+
+    <section id="download">
+      <h2>Download</h2>
+      <div class="downloads" id="files"><span class="note">Checking...</span></div>
+    </section>
+  </main>
+  <footer><div class="wrap">Dino Parkour &middot; made with Unity, Node.js, Express &amp; Prisma &middot; the T-Rex bites, keep running.</div></footer>
+  <script src="/assets/app.js"></script>
+  <script src="/assets/hero.js"></script>
+  <script>
+    DP.nav("home");
+    if (DP.session.user) { const a = document.getElementById("cta-account"); a.textContent = "My profile"; a.href = "/player?u=" + encodeURIComponent(DP.session.user.username); }
+    DP.api("/stats").then((s) => {
+      document.getElementById("s-players").textContent = DP.num(s.players);
+      document.getElementById("s-runs").textContent = DP.num(s.runs);
+      document.getElementById("s-dino").textContent = DP.num(s.deathsByCause.dino);
+      document.getElementById("s-deaths").textContent = DP.num(s.deaths);
+    }).catch(() => {});
+    DP.api("/leaderboard/global?limit=10").then(({ rows }) => {
+      const tb = document.getElementById("top");
+      tb.innerHTML = rows.length ? rows.map((r) => `<tr class="top${r.rank}"><td class="rank">${r.rank}</td><td><a href="/player?u=${encodeURIComponent(r.username)}">${DP.esc(r.username)}</a></td><td>Level ${r.unlocked}</td><td>${r.levelsCleared}</td><td>${DP.num(r.totalDrops)}</td></tr>`).join("")
+        : '<tr><td colspan="5" class="empty">No runs yet. Be the first!</td></tr>';
+    }).catch(() => {});
+    DP.api("/downloads").then(({ files }) => {
+      const el = document.getElementById("files");
+      el.innerHTML = files.length ? files.map((f) => `<a class="btn" href="${f.url}" download>${DP.esc(f.name)} <small>(${(f.bytes / 1048576).toFixed(1)} MB)</small></a>`).join("")
+        : '<span class="note">The game build is not uploaded yet. Check back soon!</span>';
+    }).catch(() => {});
+  </script>
+</body>
+</html>

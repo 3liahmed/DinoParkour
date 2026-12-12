@@ -1,0 +1,68 @@
+// Dino Parkour database
+// Local dev uses SQLite (zero setup). To host online, change provider to "postgresql"
+// and point DATABASE_URL at your Postgres database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int         @id @default(autoincrement())
+  username     String      @unique
+  passwordHash String
+  unlocked     Int         @default(1) // highest level the player may play
+  totalDrops   Int         @default(0) // blood drops collected over all runs
+  createdAt    DateTime    @default(now())
+  lastSeenAt   DateTime    @default(now())
+  runs         LevelRun[]
+  bests        LevelBest[]
+  deaths       Death[]
+}
+
+// every finished level
+model LevelRun {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  level      Int
+  timeMs     Int
+  drops      Int
+  totalDrops Int
+  hpLeft     Int
+  platform   String   @default("unknown")
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([level])
+}
+
+// personal best per level (what the leaderboards read)
+model LevelBest {
+  userId    Int
+  level     Int
+  timeMs    Int
+  drops     Int
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, level])
+  @@index([level, timeMs])
+}
+
+// what killed the player (dino / spikes / saw / fall)
+model Death {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  level     Int
+  cause     String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([cause])
+}
